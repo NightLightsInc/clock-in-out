@@ -101,6 +101,18 @@ const nice = ms => new Date(ms).toLocaleString("en-US", {timeZone:TZ, dateStyle:
 const minutes = text => { const [h,m] = text.split(":").map(Number); return h*60 + m; };
 const fmt = ms => { const m = Math.floor(ms/60000); return Math.floor(m/60) + "h " + (m%60) + "m"; };
 const hrs = ms => (ms/3600000).toFixed(2);
+const monday = date => {          // date is "YYYY-MM-DD"
+  const d = new Date(date + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);
+  return d.toISOString().slice(0,10);
+};
+// Finished hours today, this week (Monday to Sunday) and this month, as of a shift's date
+function totals(list, when){
+  const sum = test => hrs(list.filter(s => s.out && test(day(s.in))).reduce((t,s) => t + s.out - s.in, 0));
+  const date = day(when);
+  return {"Hours that day":sum(d => d === date), "Hours this week":sum(d => monday(d) === monday(date)),
+    "Hours this month":sum(d => d.slice(0,7) === date.slice(0,7))};
+}
 const key = () => "u:" + $("name").value.trim().toLowerCase();
 const shifts = k => Object.hasOwn(db.people, k) ? db.people[k] : [];
 const worked = (list, when) => list.filter(s => s.out && day(s.in) === day(when)).reduce((t,s) => t + s.out - s.in, 0);
@@ -132,7 +144,7 @@ function endShift(shift, out, note){
   shift.out = out; save();
   const list = Object.values(db.people).find(l => l.includes(shift));
   queue(shift.name + " clocked out", {Name:shift.name, "Shift ID":shift.id, "Work date":day(shift.in), "Clocked in":nice(shift.in), "Clocked out":nice(out),
-    "Shift hours":hrs(out - shift.in), "Total that day":hrs(worked(list, shift.in)), Note:note});
+    "Shift hours":hrs(out - shift.in), ...totals(list, shift.in), Note:note});
 }
 // Ends any shift that has passed 12 hours or midnight
 function closeExpired(){
@@ -174,9 +186,9 @@ document.querySelectorAll("button[data-action]").forEach(btn => btn.onclick = ()
     if(list.some(s => day(s.in) === day(now) && at < s.out)) return say("That start time overlaps an earlier shift today.", true);
     const midnight = at + (1440 - minutes(clock(at)))*60000;
     const shift = {id:now.toString(36) + Math.random().toString(36).slice(2,7), name, in:at, out:null, limit:Math.min(at + CAP - worked(list, at), midnight)};
-    db.people[k] = [...list.filter(s => day(s.in) === day(now)), shift];
+    db.people[k] = [...list.filter(s => s.in > now - 40*86400000), shift];
     say("Clocked in from " + nice(at));
-    queue(name + " clocked in", {Name:name, "Started work":nice(at), Submitted:nice(now), "Shift ID":shift.id, Record:shift.in + "," + shift.limit});
+    queue(name + " clocked in", {Name:name, "Started work":nice(at), Submitted:nice(now), "Shift ID":shift.id, ...totals(db.people[k], at), Record:shift.in + "," + shift.limit});
   } else {
     if(!open) return say("You’re not clocked in on this device.", true);
     if(at < open.in) return say("Your finish time can’t be before your start time.", true);
@@ -253,6 +265,30 @@ function show(data){
 }
 try { report = JSON.parse(localStorage.getItem(STORE + "-report")); } catch(e) {}
 setInterval(render, 30000);
+
+// Weekly summary: sent from the owner's browser (the one holding the report key)
+let summaryBusy = false;
+async function weeklyEmail(){
+  if(summaryBusy) return;
+  let apikey, sent, tried;
+  try { apikey = localStorage.getItem(KEY); sent = localStorage.getItem(STORE + "-sent"); tried = +localStorage.getItem(STORE + "-tried"); } catch(e) { return; }
+  const now = Date.now(), today = day(now), thisWeek = monday(today);
+  const sundayNight = new Date(today + "T12:00:00Z").getUTCDay() === 0 && clock(now) >= "23:00";
+  const due = sundayNight ? thisWeek : monday(day(Date.parse(thisWeek + "T12:00:00Z") - 7*86400000));
+  if(!apikey || sent >= due || now - tried < 6*3600000) return;   // wait 6h after a failure
+  summaryBusy = true;
+  try{
+    localStorage.setItem(STORE + "-tried", now);
+    const data = await (await fetch("https://formsubmit.co/api/get-submissions/" + encodeURIComponent(apikey))).json();
+    show(data);
+    const people = [...(weekly(data, now).weeks[due]?.values() || [])];
+    if(people.length) queue("Weekly hours: week of " + due, Object.fromEntries(people.map(p => ["Employee: " + p.name, p.hours.toFixed(2) + " hours"])));
+    localStorage.setItem(STORE + "-sent", due);
+    localStorage.removeItem(STORE + "-tried");
+  }catch(e){}
+  summaryBusy = false;
+}
+setInterval(weeklyEmail, 60000);
 const KEY = STORE + "-apikey";
 const apiUrl = () => "https://formsubmit.co/api/get-submissions/" + encodeURIComponent($("apikey").value.trim());
 try { $("apikey").value = localStorage.getItem(KEY) || ""; } catch(e) {}
@@ -278,6 +314,7 @@ const unlock = () => {
 $("unlock").onclick = unlock;
 $("pass").onkeydown = e => { if(e.key === "Enter") unlock(); };
 
+weeklyEmail();
 setInterval(tick, 1000); tick(); flush();
 setInterval(flush, 60000);
 </script>
