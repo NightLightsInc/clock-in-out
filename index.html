@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff time clock</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#17383f;color:#1c2b4a;font:16px/1.5 Barlow,sans-serif}
+  main{width:100%;max-width:420px;background:#e9d9a6;padding:28px 24px;border-radius:4px 4px 14px 14px;border-top:10px solid #b8392e}
+  h1{font:700 40px/1 "Barlow Condensed",sans-serif;margin:0}
+  #time{font:700 56px/1.1 "Barlow Condensed",sans-serif;margin:14px 0 0;font-variant-numeric:tabular-nums}
+  #date{margin:0 0 18px}
+  label{display:block;font-weight:600;margin-top:10px}
+  input{width:100%;padding:11px;font:inherit;border:2px solid #1c2b4a;border-radius:4px;background:#fffaf0;color:#1c2b4a}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+  button{padding:14px;font:700 22px "Barlow Condensed",sans-serif;border:2px solid #1c2b4a;border-radius:4px;cursor:pointer;background:#1c2b4a;color:#fffaf0}
+  button.alt{background:transparent;color:#1c2b4a}
+  button:disabled{opacity:.45;cursor:wait}
+  button:focus-visible,input:focus-visible{outline:3px solid #b8392e;outline-offset:2px}
+  #check{width:100%;margin-top:10px;font-size:18px}
+  #msg{min-height:48px;margin:14px 0;font-weight:600}
+  #msg.bad{color:#9b2318}
+  #slots{display:grid;grid-template-columns:repeat(12,1fr);gap:4px}
+  .slot{height:34px;border:2px solid #1c2b4a;border-radius:10px;background:linear-gradient(to right,#17383f var(--f,0%),transparent var(--f,0%))}
+  #totals{margin:8px 0 0}
+  details{margin-top:22px;border-top:2px solid #1c2b4a;padding-top:12px}
+  summary{cursor:pointer;font-weight:600}
+  textarea{width:100%;min-height:70px;font:inherit}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-variant-numeric:tabular-nums}
+  caption,th,td{text-align:left;padding:4px 0;border-bottom:1px solid #1c2b4a}
+  td:last-child{text-align:right}
+  caption{font-weight:600}
+  details button{width:100%;margin-top:8px;font-size:18px}
+  a{color:#1c2b4a}
+</style>
+</head>
+<body>
+<main>
+  <h1>Staff time clock</h1>
+  <p id="time">--:--:--</p>
+  <p id="date">Pacific time</p>
+
+  <label for="name">ENTER YOUR NAME</label>
+  <input id="name" autocomplete="username">
+  <label for="when">Start or finish time (Pacific)</label>
+  <input id="when" type="time">
+
+  <div class="row">
+    <button data-action="in">Clock in</button>
+    <button data-action="out" class="alt">Clock out</button>
+  </div>
+
+  <p id="msg" role="status">Enter your name and the time you’re starting or finishing. The limit is 12 hours a day.</p>
+  <div id="slots" aria-hidden="true"></div>
+  <p id="totals">Today’s hours appear here.</p>
+
+  <details>
+    <summary>Weekly hours (owner)</summary>
+    <div id="gate">
+      <label for="pass">Owner password</label>
+      <input id="pass" type="password" inputmode="numeric">
+      <button type="button" id="unlock">Open</button>
+      <p id="gateMsg" role="status"></p>
+    </div>
+    <div id="owner" hidden>
+    <p><a href="https://formsubmit.co/api/get-apikey/slendertomb@gmail.com" target="_blank" rel="noopener">Email me my report key</a> (first time only)</p>
+    <label for="apikey">Report key</label>
+    <input id="apikey" type="password">
+    <button type="button" id="load">Show weekly hours</button>
+    <p id="reportMsg" role="status"></p>
+    <details>
+      <summary>Button not working?</summary>
+      <p><a id="raw" target="_blank" rel="noopener">Open my records</a>, copy everything on that page and paste it here.</p>
+      <textarea id="paste" aria-label="Pasted records"></textarea>
+    </details>
+    <div id="report"></div>
+    </div>
+  </details>
+</main>
+
+<script>
+const EMAIL_URL = "https://formsubmit.co/ajax/slendertomb@gmail.com";
+const CAP = 12 * 3600000, TZ = "America/Los_Angeles", STORE = "timeclock-v1";
+const $ = id => document.getElementById(id);
+const slots = Array.from({length:12}, () => $("slots").appendChild(Object.assign(document.createElement("div"), {className:"slot"})));
+let typed = false, sending = false;
+
+// Saved in this browser: each person's shifts, plus any emails still waiting to send
+let db = {people:{}, outbox:[]};
+try { db = JSON.parse(localStorage.getItem(STORE)) || db; } catch(e) {}
+function save(){
+  try { localStorage.setItem(STORE, JSON.stringify(db)); }
+  catch(e) { say("This browser can’t save hours. Turn off private browsing.", true); }
+}
+
+const clock = ms => new Date(ms).toLocaleTimeString("en-GB", {timeZone:TZ, hour:"2-digit", minute:"2-digit"});
+const day = ms => new Date(ms).toLocaleDateString("en-CA", {timeZone:TZ});
+const nice = ms => new Date(ms).toLocaleString("en-US", {timeZone:TZ, dateStyle:"medium", timeStyle:"short"}) + " PT";
+const minutes = text => { const [h,m] = text.split(":").map(Number); return h*60 + m; };
+const fmt = ms => { const m = Math.floor(ms/60000); return Math.floor(m/60) + "h " + (m%60) + "m"; };
+const hrs = ms => (ms/3600000).toFixed(2);
+const key = () => "u:" + $("name").value.trim().toLowerCase();
+const shifts = k => Object.hasOwn(db.people, k) ? db.people[k] : [];
+const worked = (list, when) => list.filter(s => s.out && day(s.in) === day(when)).reduce((t,s) => t + s.out - s.in, 0);
+
+function say(text, bad){ $("msg").textContent = text; $("msg").className = bad ? "bad" : ""; }
+
+function queue(subject, fields){
+  db.outbox.push({_subject:subject, _template:"table", _captcha:"false", ...fields});
+  save(); flush();
+}
+async function flush(){
+  if(sending) return;
+  sending = true;
+  while(db.outbox.length){
+    try{
+      const res = await fetch(EMAIL_URL, {method:"POST", headers:{"Content-Type":"application/json", Accept:"application/json"}, body:JSON.stringify(db.outbox[0])});
+      const data = await res.json();
+      if(!res.ok || String(data.success) !== "true") throw new Error(data.message);
+      db.outbox.shift(); save();
+    }catch(e){
+      say("Your time is saved, but the email hasn’t sent. Keep this page open and it will retry.", true);
+      break;
+    }
+  }
+  sending = false;
+}
+
+function endShift(shift, out, note){
+  shift.out = out; save();
+  const list = Object.values(db.people).find(l => l.includes(shift));
+  queue(shift.name + " clocked out", {Name:shift.name, "Shift ID":shift.id, "Work date":day(shift.in), "Clocked in":nice(shift.in), "Clocked out":nice(out),
+    "Shift hours":hrs(out - shift.in), "Total that day":hrs(worked(list, shift.in)), Note:note});
+}
+// Ends any shift that has passed 12 hours or midnight
+function closeExpired(){
+  Object.values(db.people).flat().filter(s => !s.out && Date.now() >= s.limit)
+    .forEach(s => endShift(s, s.limit, "Automatic clock-out (12-hour limit or midnight)"));
+}
+
+function tick(){
+  closeExpired();
+  const now = Date.now();
+  $("time").textContent = new Date(now).toLocaleTimeString("en-US", {timeZone:TZ});
+  $("date").textContent = new Date(now).toLocaleDateString("en-US", {timeZone:TZ, weekday:"long", month:"long", day:"numeric"}) + " (Pacific)";
+  if(!typed) $("when").value = clock(now);
+  const list = shifts(key()), open = list.find(s => !s.out);
+  const used = Math.min(CAP, worked(list, now) + (open ? Math.max(0, now - open.in) : 0));
+  slots.forEach((el,i) => el.style.setProperty("--f", Math.max(0, Math.min(1, used/3600000 - i))*100 + "%"));
+  $("totals").textContent = $("name").value.trim()
+    ? fmt(used) + " worked today, " + fmt(CAP - used) + " left. " + (open ? "You are clocked in." : "You are clocked out.")
+    : "Today’s hours appear here.";
+}
+
+$("when").oninput = () => typed = true;
+$("name").oninput = tick;
+
+document.querySelectorAll("button[data-action]").forEach(btn => btn.onclick = () => {
+  closeExpired();
+  const name = $("name").value.trim(), now = Date.now();
+  if(!typed) $("when").value = clock(now);
+  const time = $("when").value;
+  if(!name) return say("Enter your name.", true);
+  if(!time) return say("Enter a time.", true);
+  const at = Math.floor(now/60000)*60000 + (minutes(time) - minutes(clock(now)))*60000;
+  if(at > now) return say("That time is in the future. Enter today’s Pacific time.", true);
+  const k = key(), list = shifts(k), open = list.find(s => !s.out);
+
+  if(btn.dataset.action === "in"){
+    if(open) return say("You’re already clocked in.", true);
+    if(worked(list, now) >= CAP) return say("You’ve reached 12 hours today.", true);
+    if(list.some(s => day(s.in) === day(now) && at < s.out)) return say("That start time overlaps an earlier shift today.", true);
+    const midnight = at + (1440 - minutes(clock(at)))*60000;
+    const shift = {id:now.toString(36) + Math.random().toString(36).slice(2,7), name, in:at, out:null, limit:Math.min(at + CAP - worked(list, at), midnight)};
+    db.people[k] = [...list.filter(s => day(s.in) === day(now)), shift];
+    say("Clocked in from " + nice(at));
+    queue(name + " clocked in", {Name:name, "Started work":nice(at), Submitted:nice(now), "Shift ID":shift.id, Record:shift.in + "," + shift.limit});
+  } else {
+    if(!open) return say("You’re not clocked in on this device.", true);
+    if(at < open.in) return say("Your finish time can’t be before your start time.", true);
+    say("Clocked out at " + nice(at));
+    endShift(open, at, "Submitted " + nice(now));
+  }
+  typed = false; tick();
+});
+
+// ---- Weekly report, built from the records FormSubmit keeps ----
+function weekly(data, now){
+  const records = data.submissions.map(item => {
+    let raw = item.form_data;
+    if(typeof raw === "string") raw = JSON.parse(raw);
+    const f = {};
+    Object.entries(raw || {}).forEach(([k,v]) => f[k.toLowerCase().replace(/[^a-z]/g,"")] = String(v));
+    return f;
+  });
+  const weeks = {}, onShift = [], seen = new Set();
+  const closed = new Set(records.filter(f => f.shifthours).map(f => f.shiftid));
+  const add = (name, date, hours) => {
+    const d = new Date(date + "T12:00:00Z");
+    d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);     // back to Monday
+    const week = weeks[d.toISOString().slice(0,10)] ||= new Map();
+    const person = week.get(name.toLowerCase()) || {name, hours:0};
+    person.hours += hours;
+    week.set(name.toLowerCase(), person);
+  };
+  records.forEach(f => {
+    if(!f.name) return;
+    const id = f.shiftid || [f.name, f.clockedin, f.clockedout].join("|");
+    if(f.shifthours && f.workdate){                     // finished shift
+      if(seen.has(id)) return;
+      seen.add(id);
+      add(f.name, f.workdate, parseFloat(f.shifthours) || 0);
+    } else if(f.record && !closed.has(f.shiftid)){      // started, no clock-out yet
+      if(seen.has(id)) return;
+      seen.add(id);
+      const [start, end] = f.record.split(",").map(Number);
+      if(!(end >= start)) return;
+      const hours = Math.max(0, Math.min(now, end) - start) / 3600000;
+      add(f.name, day(start), hours);
+      if(now < end) onShift.push({name:f.name, start, hours});
+    }
+  });
+  return {weeks, onShift};
+}
+function makeTable(title, rows){
+  const table = document.createElement("table");
+  table.createCaption().textContent = title;
+  rows.forEach(cells => {
+    const row = table.insertRow();
+    cells.forEach(text => row.insertCell().textContent = text);
+  });
+  return table;
+}
+let report = null;   // last records loaded, with the time they were loaded
+function render(){
+  if(!report) return;
+  const {weeks, onShift} = weekly(report.data, Date.now());
+  const working = onShift.length
+    ? onShift.map(p => [p.name, "since " + nice(p.start), fmt(p.hours * 3600000)])
+    : [["Nobody is on shift."]];
+  $("report").replaceChildren(makeTable("On shift now", working), ...Object.keys(weeks).sort().reverse().map(start =>
+    makeTable("Week of Monday " + start, [...weeks[start].values()]
+      .sort((a,b) => a.name.localeCompare(b.name)).map(p => [p.name, p.hours.toFixed(2) + " h"]))));
+  $("reportMsg").textContent = "Records loaded " + nice(report.at) + ". Press Show weekly hours to get newer clock-ins and outs.";
+}
+function show(data){
+  if(!data || !Array.isArray(data.submissions)) throw new Error("No records");
+  report = {data, at:Date.now()};
+  try { localStorage.setItem(STORE + "-report", JSON.stringify(report)); } catch(e) {}
+  render();
+}
+try { report = JSON.parse(localStorage.getItem(STORE + "-report")); } catch(e) {}
+setInterval(render, 30000);
+const KEY = STORE + "-apikey";
+const apiUrl = () => "https://formsubmit.co/api/get-submissions/" + encodeURIComponent($("apikey").value.trim());
+try { $("apikey").value = localStorage.getItem(KEY) || ""; } catch(e) {}
+const link = () => $("raw").href = apiUrl();
+$("apikey").oninput = link; link();
+$("load").onclick = async () => {
+  if(!$("apikey").value.trim()) return $("reportMsg").textContent = "Paste the report key from your email first.";
+  try { localStorage.setItem(KEY, $("apikey").value.trim()); } catch(e) {}
+  $("reportMsg").textContent = "Loading…";
+  try { show(await (await fetch(apiUrl())).json()); }
+  catch(e) { $("reportMsg").textContent = "Couldn’t load. Check the key, or use “Button not working?” below. The service allows 5 loads a day."; }
+};
+$("paste").oninput = () => {
+  try { show(JSON.parse($("paste").value)); }
+  catch(e) { $("reportMsg").textContent = "That isn’t the full page of records. Copy all of it and paste again."; }
+};
+
+const unlock = () => {
+  if($("pass").value !== "2550") return $("gateMsg").textContent = "Wrong password.";
+  $("gate").hidden = true; $("owner").hidden = false;
+  render();
+};
+$("unlock").onclick = unlock;
+$("pass").onkeydown = e => { if(e.key === "Enter") unlock(); };
+
+setInterval(tick, 1000); tick(); flush();
+setInterval(flush, 60000);
+</script>
+</body>
+</html>
