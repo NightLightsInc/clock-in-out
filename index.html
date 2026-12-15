@@ -6,34 +6,53 @@
 <title>Staff time clock</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
+  :root{--night:#1a0d38;--card:#2e1b60;--text:#f4edff;--lav:#b79cff;--gold:#ffd86b}
   *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#17383f;color:#1c2b4a;font:16px/1.5 Barlow,sans-serif}
-  main{width:100%;max-width:420px;background:#e9d9a6;padding:28px 24px;border-radius:4px 4px 14px 14px;border-top:10px solid #b8392e}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;color:var(--text);font:16px/1.5 Barlow,sans-serif;
+    background-color:var(--night);
+    background-image:
+      radial-gradient(1.5px 1.5px at 20px 30px,#fff,transparent),
+      radial-gradient(1px 1px at 90px 120px,#e9ddff,transparent),
+      radial-gradient(2px 2px at 160px 60px,var(--gold),transparent),
+      radial-gradient(1px 1px at 230px 190px,#fff,transparent),
+      radial-gradient(1.5px 1.5px at 60px 220px,#d8c7ff,transparent),
+      radial-gradient(ellipse at 50% 0%,#4a2a9a 0%,transparent 65%);
+    background-size:260px 260px,260px 260px,260px 260px,260px 260px,260px 260px,100% 100%}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;
+    background-image:
+      radial-gradient(2px 2px at 40px 80px,#fff,transparent),
+      radial-gradient(2.5px 2.5px at 200px 140px,var(--gold),transparent),
+      radial-gradient(1.5px 1.5px at 120px 200px,#fff,transparent);
+    background-size:310px 310px;animation:twinkle 4s ease-in-out infinite alternate}
+  @keyframes twinkle{from{opacity:.25}to{opacity:1}}
+  @media (prefers-reduced-motion:reduce){body::before{animation:none}}
+  main{position:relative;width:100%;max-width:420px;background-color:var(--card);
+    background-image:radial-gradient(1.5px 1.5px at 30px 40px,#fff9,transparent),radial-gradient(2px 2px at 150px 110px,#ffd86bcc,transparent),radial-gradient(1px 1px at 90px 170px,#fffa,transparent);background-size:200px 200px;padding:28px 24px;border-radius:4px 4px 14px 14px;border-top:10px solid var(--gold);box-shadow:0 10px 40px #0008}
   h1{font:700 40px/1 "Barlow Condensed",sans-serif;margin:0}
+  h1::after{content:" ✦";color:var(--gold)}
   #time{font:700 56px/1.1 "Barlow Condensed",sans-serif;margin:14px 0 0;font-variant-numeric:tabular-nums}
   #date{margin:0 0 18px}
   label{display:block;font-weight:600;margin-top:10px}
-  input{width:100%;padding:11px;font:inherit;border:2px solid #1c2b4a;border-radius:4px;background:#fffaf0;color:#1c2b4a}
+  input,textarea{width:100%;padding:11px;font:inherit;border:2px solid var(--lav);border-radius:4px;background:#f6f0ff;color:var(--night)}
   .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
-  button{padding:14px;font:700 22px "Barlow Condensed",sans-serif;border:2px solid #1c2b4a;border-radius:4px;cursor:pointer;background:#1c2b4a;color:#fffaf0}
-  button.alt{background:transparent;color:#1c2b4a}
-  button:disabled{opacity:.45;cursor:wait}
-  button:focus-visible,input:focus-visible{outline:3px solid #b8392e;outline-offset:2px}
-  #check{width:100%;margin-top:10px;font-size:18px}
+  button{padding:14px;font:700 22px "Barlow Condensed",sans-serif;border:2px solid var(--gold);border-radius:4px;cursor:pointer;background:var(--gold);color:var(--night)}
+  button.alt{background:transparent;color:var(--text);border-color:var(--lav)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   #msg{min-height:48px;margin:14px 0;font-weight:600}
-  #msg.bad{color:#9b2318}
+  #msg.bad,#reportMsg.bad{color:#ffa3b8}
   #slots{display:grid;grid-template-columns:repeat(12,1fr);gap:4px}
-  .slot{height:34px;border:2px solid #1c2b4a;border-radius:10px;background:linear-gradient(to right,#17383f var(--f,0%),transparent var(--f,0%))}
+  .slot{height:34px;border:2px solid var(--lav);border-radius:10px;background:linear-gradient(to right,var(--gold) var(--f,0%),transparent var(--f,0%))}
   #totals{margin:8px 0 0}
-  details{margin-top:22px;border-top:2px solid #1c2b4a;padding-top:12px}
+  details{margin-top:22px;border-top:2px solid var(--lav);padding-top:12px}
   summary{cursor:pointer;font-weight:600}
-  textarea{width:100%;min-height:70px;font:inherit}
+  textarea{min-height:70px}
   table{width:100%;border-collapse:collapse;margin-top:14px;font-variant-numeric:tabular-nums}
-  caption,th,td{text-align:left;padding:4px 0;border-bottom:1px solid #1c2b4a}
+  caption,th,td{text-align:left;padding:4px 0;border-bottom:1px solid var(--lav)}
   td:last-child{text-align:right}
   caption{font-weight:600}
   details button{width:100%;margin-top:8px;font-size:18px}
-  a{color:#1c2b4a}
+  a{color:var(--gold)}
 </style>
 </head>
 <body>
@@ -51,6 +70,7 @@
     <button data-action="in">Clock in</button>
     <button data-action="out" class="alt">Clock out</button>
   </div>
+  <button data-action="break" class="alt" id="brk" style="width:100%;margin-top:10px">Take a 1-hour break</button>
 
   <p id="msg" role="status">Enter your name and the time you’re starting or finishing. The limit is 12 hours a day.</p>
   <div id="slots" aria-hidden="true"></div>
@@ -90,6 +110,9 @@ let typed = false, sending = false;
 // Saved in this browser: each person's shifts, plus any emails still waiting to send
 let db = {people:{}, outbox:[]};
 try { db = JSON.parse(localStorage.getItem(STORE)) || db; } catch(e) {}
+function sync(){
+  try { const x = JSON.parse(localStorage.getItem(STORE)); if(x && x.people && Array.isArray(x.outbox)) db = x; } catch(e) {}
+}
 function save(){
   try { localStorage.setItem(STORE, JSON.stringify(db)); }
   catch(e) { say("This browser can’t save hours. Turn off private browsing.", true); }
@@ -101,6 +124,12 @@ const nice = ms => new Date(ms).toLocaleString("en-US", {timeZone:TZ, dateStyle:
 const minutes = text => { const [h,m] = text.split(":").map(Number); return h*60 + m; };
 const fmt = ms => { const m = Math.floor(ms/60000); return Math.floor(m/60) + "h " + (m%60) + "m"; };
 const hrs = ms => (ms/3600000).toFixed(2);
+// First moment of a Pacific date ("YYYY-MM-DD"), correct on daylight-saving change days too
+function ptMidnight(date){
+  let g = Date.parse(date + "T00:00:00Z") + 7*3600000;
+  if(day(g) !== date) g += 3600000;
+  return g;
+}
 const monday = date => {          // date is "YYYY-MM-DD"
   const d = new Date(date + "T12:00:00Z");
   d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);
@@ -108,14 +137,22 @@ const monday = date => {          // date is "YYYY-MM-DD"
 };
 // Finished hours today, this week (Monday to Sunday) and this month, as of a shift's date
 function totals(list, when){
-  const sum = test => hrs(list.filter(s => s.out && test(day(s.in))).reduce((t,s) => t + s.out - s.in, 0));
+  const sum = test => hrs(list.filter(s => s.out && test(day(s.in))).reduce((t,s) => t + work(s), 0));
   const date = day(when);
   return {"Hours that day":sum(d => d === date), "Hours this week":sum(d => monday(d) === monday(date)),
     "Hours this month":sum(d => d.slice(0,7) === date.slice(0,7))};
 }
 const key = () => "u:" + $("name").value.trim().toLowerCase();
 const shifts = k => Object.hasOwn(db.people, k) ? db.people[k] : [];
-const worked = (list, when) => list.filter(s => s.out && day(s.in) === day(when)).reduce((t,s) => t + s.out - s.in, 0);
+const HOUR = 3600000;
+// Break time never counts as work. A person gets one break of up to an hour per Pacific day.
+const breakMs = (s, t) => (s.breaks || []).reduce((n,b) => n + Math.max(0, Math.min(b.b, t) - b.a), 0)
+  + (s.brk ? Math.max(0, Math.min(t, s.brk + HOUR) - s.brk) : 0);
+const work = s => s.out - s.in - breakMs(s, s.out);
+const lim = (s, t) => s.base === undefined ? s.limit : Math.min(s.base + breakMs(s, t), s.mid);   // a break pushes the 12-hour limit back
+const breakUsed = (list, when) => list.some(s => (s.breaks || []).some(b => day(b.a) === day(when)) || (s.brk && day(s.brk) === day(when)));
+const t12 = ms => new Date(ms).toLocaleTimeString("en-US", {timeZone:TZ, hour:"numeric", minute:"2-digit"});
+const worked = (list, when) => list.filter(s => s.out && day(s.in) === day(when)).reduce((t,s) => t + work(s), 0);
 
 function say(text, bad){ $("msg").textContent = text; $("msg").className = bad ? "bad" : ""; }
 
@@ -140,37 +177,53 @@ async function flush(){
   sending = false;
 }
 
+function finishBreak(s, end, why, quiet){
+  const a = s.brk;
+  s.breaks = [...(s.breaks || []), {a, b:end}]; s.brk = null; save();
+  if(!quiet) queue(s.name + " ended a break", {Name:s.name, "Shift ID":s.id, "Break ended":nice(end),
+    "Break length":Math.round((end - a)/60000) + " minutes", "Break code":"e," + end, Note:why});
+}
 function endShift(shift, out, note){
+  if(shift.brk) finishBreak(shift, Math.min(out, shift.brk + HOUR), "", true);
   shift.out = out; save();
   const list = Object.values(db.people).find(l => l.includes(shift));
+  const rest = breakMs(shift, out);
   queue(shift.name + " clocked out", {Name:shift.name, "Shift ID":shift.id, "Work date":day(shift.in), "Clocked in":nice(shift.in), "Clocked out":nice(out),
-    "Shift hours":hrs(out - shift.in), ...totals(list, shift.in), Note:note});
+    "Shift hours":hrs(work(shift)), ...(rest ? {"Break time":Math.round(rest/60000) + " minutes"} : {}), ...totals(list, shift.in), Note:note});
 }
-// Ends any shift that has passed 12 hours or midnight
+// Ends breaks after an hour, then any shift that has passed 12 hours of work or midnight
 function closeExpired(){
-  Object.values(db.people).flat().filter(s => !s.out && Date.now() >= s.limit)
-    .forEach(s => endShift(s, s.limit, "Automatic clock-out (12-hour limit or midnight)"));
+  const open = Object.values(db.people).flat().filter(s => !s.out);
+  open.filter(s => s.brk && Date.now() >= s.brk + HOUR)
+    .forEach(s => finishBreak(s, s.brk + HOUR, "Break over: back on the clock automatically"));
+  open.filter(s => Date.now() >= lim(s, Date.now()))
+    .forEach(s => endShift(s, lim(s, Date.now()), "Automatic clock-out (12-hour limit or midnight)"));
 }
 
 function tick(){
-  closeExpired();
+  sync(); closeExpired();
   const now = Date.now();
   $("time").textContent = new Date(now).toLocaleTimeString("en-US", {timeZone:TZ});
   $("date").textContent = new Date(now).toLocaleDateString("en-US", {timeZone:TZ, weekday:"long", month:"long", day:"numeric"}) + " (Pacific)";
-  if(!typed) $("when").value = clock(now);
+  if(!typed && document.activeElement !== $("when")) $("when").value = clock(now);
   const list = shifts(key()), open = list.find(s => !s.out);
-  const used = Math.min(CAP, worked(list, now) + (open ? Math.max(0, now - open.in) : 0));
+  document.querySelector('[data-action="in"]').disabled = !!open;
+  document.querySelector('[data-action="out"]').disabled = !open;
+  $("brk").disabled = !open || (!open.brk && breakUsed(list, now));
+  $("brk").textContent = open && open.brk ? "End break" : "Take a 1-hour break";
+  const used = Math.min(CAP, worked(list, now) + (open ? Math.max(0, now - open.in - breakMs(open, now)) : 0));
   slots.forEach((el,i) => el.style.setProperty("--f", Math.max(0, Math.min(1, used/3600000 - i))*100 + "%"));
   $("totals").textContent = $("name").value.trim()
-    ? fmt(used) + " worked today, " + fmt(CAP - used) + " left. " + (open ? "You are clocked in." : "You are clocked out.")
+    ? fmt(used) + " worked today, " + fmt(Math.ceil((CAP - used)/60000)*60000) + " left. " + (!open ? "You are clocked out." : open.brk ? "On break: timer paused, back on the clock at " + t12(open.brk + HOUR) + "." : "You are clocked in.")
     : "Today’s hours appear here.";
 }
 
 $("when").oninput = () => typed = true;
-$("name").oninput = tick;
+try { $("name").value = localStorage.getItem(STORE + "-name") || ""; } catch(e) {}
+$("name").oninput = () => { try { localStorage.setItem(STORE + "-name", $("name").value.trim()); } catch(e) {} tick(); };
 
 document.querySelectorAll("button[data-action]").forEach(btn => btn.onclick = () => {
-  closeExpired();
+  sync(); closeExpired();
   const name = $("name").value.trim(), now = Date.now();
   if(!typed) $("when").value = clock(now);
   const time = $("when").value;
@@ -180,18 +233,31 @@ document.querySelectorAll("button[data-action]").forEach(btn => btn.onclick = ()
   if(at > now) return say("That time is in the future. Enter today’s Pacific time.", true);
   const k = key(), list = shifts(k), open = list.find(s => !s.out);
 
+  if(btn.dataset.action === "break"){
+    if(!open) return say("Clock in before taking a break.", true);
+    if(open.brk){ finishBreak(open, now, "Ended early by the employee"); say("Break ended. Your timer is running again."); }
+    else if(breakUsed(list, now)) return say("You’ve already taken your break today.", true);
+    else {
+      open.brk = now; save();
+      queue(name + " started a break", {Name:name, "Shift ID":open.id, "Break started":nice(now), "Break code":"s," + now, Note:"Timer paused for up to 1 hour"});
+      say("Break started. Your 12-hour timer is paused until " + t12(now + HOUR) + ", then you’re back on the clock.");
+    }
+    typed = false; return tick();
+  }
   if(btn.dataset.action === "in"){
     if(open) return say("You’re already clocked in.", true);
     if(worked(list, now) >= CAP) return say("You’ve reached 12 hours today.", true);
     if(list.some(s => day(s.in) === day(now) && at < s.out)) return say("That start time overlaps an earlier shift today.", true);
-    const midnight = at + (1440 - minutes(clock(at)))*60000;
-    const shift = {id:now.toString(36) + Math.random().toString(36).slice(2,7), name, in:at, out:null, limit:Math.min(at + CAP - worked(list, at), midnight)};
+    const midnight = ptMidnight(addDays(day(at), 1));
+    const shift = {id:now.toString(36) + Math.random().toString(36).slice(2,7), name, in:at, out:null, base:at + CAP - worked(list, at), mid:midnight, breaks:[], brk:null};
+    shift.limit = Math.min(shift.base, midnight);
     db.people[k] = [...list.filter(s => s.in > now - 40*86400000), shift];
     say("Clocked in from " + nice(at));
-    queue(name + " clocked in", {Name:name, "Started work":nice(at), Submitted:nice(now), "Shift ID":shift.id, ...totals(db.people[k], at), Record:shift.in + "," + shift.limit});
+    queue(name + " clocked in", {Name:name, "Started work":nice(at), Submitted:nice(now), "Shift ID":shift.id, ...totals(db.people[k], at), Record:shift.in + "," + shift.base + "," + shift.mid});
   } else {
     if(!open) return say("You’re not clocked in on this device.", true);
     if(at < open.in) return say("Your finish time can’t be before your start time.", true);
+    if(open.brk && at < open.brk) return say("Your finish time can’t be before your break started.", true);
     say("Clocked out at " + nice(at));
     endShift(open, at, "Submitted " + nice(now));
   }
@@ -207,9 +273,17 @@ function weekly(data, now){
     Object.entries(raw || {}).forEach(([k,v]) => f[k.toLowerCase().replace(/[^a-z]/g,"")] = String(v));
     return f;
   });
-  const weeks = {}, onShift = [], seen = new Set();
+  const weeks = {}, onShift = [], shifts = [], seen = new Set();
+  const breaks = {};   // shift id -> [{a, b}], b is null while a break is open
+  records.filter(f => f.breakcode && f.shiftid).map(f => ({id:f.shiftid, kind:f.breakcode.split(",")[0], at:+f.breakcode.split(",")[1]}))
+    .sort((x,y) => x.at - y.at).forEach(e => {
+      const list = breaks[e.id] ||= [];
+      if(e.kind === "s") list.push({a:e.at, b:null});
+      else { const open = list.findLast(b => b.b === null); if(open) open.b = e.at; }
+    });
   const closed = new Set(records.filter(f => f.shifthours).map(f => f.shiftid));
   const add = (name, date, hours) => {
+    shifts.push({key:name.toLowerCase(), name, date, hours});
     const d = new Date(date + "T12:00:00Z");
     d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);     // back to Monday
     const week = weeks[d.toISOString().slice(0,10)] ||= new Map();
@@ -227,14 +301,18 @@ function weekly(data, now){
     } else if(f.record && !closed.has(f.shiftid)){      // started, no clock-out yet
       if(seen.has(id)) return;
       seen.add(id);
-      const [start, end] = f.record.split(",").map(Number);
-      if(!(end >= start)) return;
-      const hours = Math.max(0, Math.min(now, end) - start) / 3600000;
+      const parts = f.record.split(",").map(Number), start = parts[0];
+      if(!(parts[1] >= start)) return;
+      const bl = breaks[f.shiftid] || [];
+      const brkMs = t => bl.reduce((n,b) => n + Math.max(0, Math.min(b.b ?? b.a + HOUR, t) - b.a), 0);
+      const end = parts.length > 2 ? Math.min(parts[1] + brkMs(now), parts[2]) : parts[1];   // breaks push the limit back
+      const stop = Math.min(now, end);
+      const hours = Math.max(0, stop - start - brkMs(stop)) / HOUR;
       add(f.name, day(start), hours);
-      if(now < end) onShift.push({name:f.name, start, hours});
+      if(now < end) onShift.push({name:f.name, start, hours, onBreak:bl.some(b => b.b === null && now < b.a + HOUR)});
     }
   });
-  return {weeks, onShift};
+  return {weeks, onShift, shifts};
 }
 function makeTable(title, rows){
   const table = document.createElement("table");
@@ -250,7 +328,7 @@ function render(){
   if(!report) return;
   const {weeks, onShift} = weekly(report.data, Date.now());
   const working = onShift.length
-    ? onShift.map(p => [p.name, "since " + nice(p.start), fmt(p.hours * 3600000)])
+    ? onShift.map(p => [p.name + (p.onBreak ? " (on break)" : ""), "since " + nice(p.start), fmt(p.hours * 3600000)])
     : [["Nobody is on shift."]];
   $("report").replaceChildren(makeTable("On shift now", working), ...Object.keys(weeks).sort().reverse().map(start =>
     makeTable("Week of Monday " + start, [...weeks[start].values()]
@@ -266,29 +344,96 @@ function show(data){
 try { report = JSON.parse(localStorage.getItem(STORE + "-report")); } catch(e) {}
 setInterval(render, 30000);
 
-// Weekly summary: sent from the owner's browser (the one holding the report key)
+// Daily and weekly summaries: sent from the owner's browser (the one holding the report key)
 let summaryBusy = false;
-async function weeklyEmail(){
+const addDays = (date, n) => day(Date.parse(date + "T12:00:00Z") + n*86400000);
+async function scheduledEmails(){
   if(summaryBusy) return;
-  let apikey, sent, tried;
-  try { apikey = localStorage.getItem(KEY); sent = localStorage.getItem(STORE + "-sent"); tried = +localStorage.getItem(STORE + "-tried"); } catch(e) { return; }
-  const now = Date.now(), today = day(now), thisWeek = monday(today);
+  let apikey, sentDay, sentWeek, tried;
+  try {
+    apikey = localStorage.getItem(KEY); sentDay = localStorage.getItem(STORE + "-sentday") || "";
+    sentWeek = localStorage.getItem(STORE + "-sent") || ""; tried = +localStorage.getItem(STORE + "-tried");
+  } catch(e) { return; }
+  const now = Date.now(), today = day(now), yesterday = addDays(today, -1);
   const sundayNight = new Date(today + "T12:00:00Z").getUTCDay() === 0 && clock(now) >= "23:00";
-  const due = sundayNight ? thisWeek : monday(day(Date.parse(thisWeek + "T12:00:00Z") - 7*86400000));
-  if(!apikey || sent >= due || now - tried < 6*3600000) return;   // wait 6h after a failure
+  const weekDue = sundayNight ? monday(today) : monday(addDays(monday(today), -7));
+  // Days still owed a report: yesterday, plus up to 6 earlier days the page was closed for
+  const days = [];
+  for(let d = sentDay ? addDays(sentDay, 1) : yesterday; d <= yesterday; d = addDays(d, 1)) days.push(d);
+  const owed = days.slice(-7), sendWeek = sentWeek < weekDue;
+  if(!apikey || (!owed.length && !sendWeek) || now - tried < 6*3600000) return;   // wait 6h after a failure
   summaryBusy = true;
   try{
     localStorage.setItem(STORE + "-tried", now);
-    const data = await (await fetch("https://formsubmit.co/api/get-submissions/" + encodeURIComponent(apikey))).json();
+    const data = await loadRecords(apikey);
     show(data);
-    const people = [...(weekly(data, now).weeks[due]?.values() || [])];
-    if(people.length) queue("Weekly hours: week of " + due, Object.fromEntries(people.map(p => ["Employee: " + p.name, p.hours.toFixed(2) + " hours"])));
-    localStorage.setItem(STORE + "-sent", due);
+    const {weeks, shifts} = weekly(data, now);
+    owed.forEach(date => {
+      const people = new Map();
+      shifts.filter(x => x.date === date).forEach(x => people.set(x.key, x.name));
+      const fields = {};
+      people.forEach((name, k) => {
+        const mine = shifts.filter(x => x.key === k);
+        const sum = list => list.reduce((t,x) => t + x.hours, 0).toFixed(2);
+        fields["Employee: " + name] = sum(mine.filter(x => x.date === date)) + " h that day, " +
+          sum(mine.filter(x => monday(x.date) === monday(date) && x.date <= date)) + " h this week so far";
+      });
+      queue("Daily report: " + date, people.size ? fields : {Result:"Nobody clocked in on " + date});
+    });
+    if(sendWeek){
+      const people = [...(weeks[weekDue]?.values() || [])];
+      if(people.length) queue("Weekly hours: week of " + weekDue, Object.fromEntries(people.map(p => ["Employee: " + p.name, p.hours.toFixed(2) + " hours"])));
+      localStorage.setItem(STORE + "-sent", weekDue);
+    }
+    if(owed.length) localStorage.setItem(STORE + "-sentday", yesterday);
     localStorage.removeItem(STORE + "-tried");
   }catch(e){}
   summaryBusy = false;
 }
-setInterval(weeklyEmail, 60000);
+
+// Every 2 hours (midnight, 2am, 4am... Pacific): how many people are on shift right now
+async function statusEmail(){
+  if(summaryBusy) return;
+  let apikey, sentSlot;
+  try { apikey = localStorage.getItem(KEY); sentSlot = localStorage.getItem(STORE + "-sentslot") || ""; } catch(e) { return; }
+  const now = Date.now(), hour = +clock(now).slice(0,2);
+  const slot = day(now) + "-" + String(hour - hour % 2).padStart(2, "0");
+  if(!apikey || sentSlot >= slot) return;
+  summaryBusy = true;
+  let stale = false;
+  try{
+    if(!report || now - report.at > 10*60000){
+      if(loadsToday() < 3){          // keep the last loads for the daily and weekly reports
+        try { show(await loadRecords(apikey)); } catch(e) { stale = true; }
+      } else stale = true;
+    }
+    if(report){
+      const {onShift} = weekly(report.data, now);
+      const fields = {"People on shift": String(onShift.length)};
+      onShift.forEach(p => fields["Employee: " + p.name] = (p.onBreak ? "ON BREAK, " : "") + "since " + nice(p.start) + ", " + fmt(p.hours * 3600000) + " so far");
+      fields.Note = stale
+        ? "OUT OF DATE: based on records loaded " + nice(report.at) + ". Anyone who clocked in or out since then is missing. The email service allows only 5 record loads a day."
+        : "Based on records loaded " + nice(report.at) + ".";
+      queue("On shift now: " + onShift.length + " (" + clock(now) + " PT)", fields);
+      localStorage.setItem(STORE + "-sentslot", slot);
+    }
+  }catch(e){}
+  summaryBusy = false;
+}
+async function periodic(){ await scheduledEmails(); await statusEmail(); }
+setInterval(periodic, 60000);
+// Every record load is counted, because the email service allows only 5 per day
+async function loadRecords(apikey){
+  const today = day(Date.now());
+  let used = loadsToday();
+  if(used >= 5) throw new Error("limit");
+  try { localStorage.setItem(STORE + "-loads", JSON.stringify({date:today, n:used + 1})); } catch(e) {}
+  return (await fetch("https://formsubmit.co/api/get-submissions/" + encodeURIComponent(apikey))).json();
+}
+function loadsToday(){
+  try { const u = JSON.parse(localStorage.getItem(STORE + "-loads")); if(u && u.date === day(Date.now())) return u.n; } catch(e) {}
+  return 0;
+}
 const KEY = STORE + "-apikey";
 const apiUrl = () => "https://formsubmit.co/api/get-submissions/" + encodeURIComponent($("apikey").value.trim());
 try { $("apikey").value = localStorage.getItem(KEY) || ""; } catch(e) {}
@@ -298,7 +443,7 @@ $("load").onclick = async () => {
   if(!$("apikey").value.trim()) return $("reportMsg").textContent = "Paste the report key from your email first.";
   try { localStorage.setItem(KEY, $("apikey").value.trim()); } catch(e) {}
   $("reportMsg").textContent = "Loading…";
-  try { show(await (await fetch(apiUrl())).json()); }
+  try { show(await loadRecords($("apikey").value.trim())); }
   catch(e) { $("reportMsg").textContent = "Couldn’t load. Check the key, or use “Button not working?” below. The service allows 5 loads a day."; }
 };
 $("paste").oninput = () => {
@@ -314,9 +459,9 @@ const unlock = () => {
 $("unlock").onclick = unlock;
 $("pass").onkeydown = e => { if(e.key === "Enter") unlock(); };
 
-weeklyEmail();
+periodic();
 setInterval(tick, 1000); tick(); flush();
-setInterval(flush, 60000);
+setInterval(flush, 300000);
 </script>
 </body>
 </html>
